@@ -2,6 +2,10 @@
 
 All notable changes to PAM Octane will be documented here.
 
+## 1.4.1 - 2026-12-02
+
+- Documentation links point to https://pamphp.com. No code changes.
+
 ## 1.4.0 - 2026-11-11
 
 Laravel Octane will not ship PAM itself (laravel/octane#1188 was closed in
