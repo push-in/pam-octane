@@ -12,7 +12,7 @@ Connect PAM's native HTTP transport to Octane while Octane keeps ownership of La
 ![PHP 8.5](https://img.shields.io/badge/php-8.5-777bb4)
 [![License](https://img.shields.io/github/license/push-in/pam-octane?color=1f6feb)](LICENSE)
 
-[Install](#install) · [Commands](#quick-example) · [Features](#features) · [Benchmark](#benchmark) · [Upgrading](#upgrading) · [How it works](#how-it-works) · [Docs](#docs) · [Issues](https://github.com/push-in/pam-octane/issues)
+[Documentation](https://pamphp.com/laravel/octane/) · [Install](#install) · [Commands](#quick-example) · [Features](#features) · [Benchmark](#benchmark) · [Upgrading](#upgrading) · [How it works](#how-it-works) · [Docs](#docs) · [Issues](https://github.com/push-in/pam-octane/issues)
 
 </div>
 
@@ -192,7 +192,7 @@ PAM Octane is developed in `packages/octane` alongside the runtime so transport 
 <a id="docs"></a>
 ## <picture><img src=".github/assets/icons/book.svg" width="22" height="22" alt=""></picture> Docs
 
-- [Laravel on PAM](https://push-in.github.io/pam-docs/laravel/overview/)
+- [Laravel on PAM](https://pamphp.com/laravel/overview/)
 - [Production](docs/production.md): supervised cluster, worker pools, systemd, troubleshooting, quality
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
@@ -211,6 +211,6 @@ PAM runs PHP natively on servers, desktops and phones. This repository is one pi
 | --- | --- | --- | --- |
 | the runtime and CLI | native desktop apps in PHP | native Android and iOS apps in PHP | every official package and plugin |
 
-<sub>Docs: [push-in.github.io/pam-docs](https://push-in.github.io/pam-docs/introduction/) · [Issues](https://github.com/push-in/pam-octane/issues)</sub>
+<sub>Docs: [pamphp.com](https://pamphp.com/introduction/) · [Issues](https://github.com/push-in/pam-octane/issues)</sub>
 
 <p align="center"><sub><a href="LICENSE">Apache License 2.0</a> · Made in Brazil by Pushin</sub></p>
