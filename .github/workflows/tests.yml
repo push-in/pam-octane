@@ -14,7 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PAM_VERSION: v2.2.15
+  # The newest PAM release. The tests job also runs once on the oldest
+  # supported release (README: PAM 2.2.15 or newer).
+  PAM_VERSION: v3.0.0
 
 jobs:
   static:
@@ -38,13 +40,20 @@ jobs:
       - run: composer analyse
 
   tests:
-    name: Octane ${{ matrix.octane }}, Laravel ${{ matrix.laravel }}
+    name: Octane ${{ matrix.octane }}, Laravel ${{ matrix.laravel }}, PAM ${{ matrix.pam }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         octane: ['2.19.0', '^2.24']
         laravel: ['12', '13']
+        pam: ['v3.0.0']
+        include:
+          - octane: '^2.24'
+            laravel: '13'
+            pam: 'v2.2.15'
+    env:
+      PAM_VERSION: ${{ matrix.pam }}
     steps:
       - uses: actions/checkout@v5
         with:
