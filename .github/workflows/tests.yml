@@ -16,7 +16,7 @@ concurrency:
 env:
   # The newest PAM release. The tests job also runs once on the oldest
   # supported release (README: PAM 2.2.15 or newer).
-  PAM_VERSION: v3.0.0
+  PAM_VERSION: v2.2.29
 
 jobs:
   static:
@@ -47,7 +47,7 @@ jobs:
       matrix:
         octane: ['2.19.0', '^2.24']
         laravel: ['12', '13']
-        pam: ['v3.0.0']
+        pam: ['v2.2.29']
         include:
           - octane: '^2.24'
             laravel: '13'
@@ -65,6 +65,8 @@ jobs:
           extensions: pcntl, posix
           coverage: none
       - name: Install PAM
+        # bash with pipefail: a failed download must fail this step, not a later one.
+        shell: bash
         run: |
           curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/push-in/pam/releases/download/${PAM_VERSION}/install.sh" | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -101,6 +103,8 @@ jobs:
           extensions: pcntl, posix
           coverage: none
       - name: Install PAM
+        # bash with pipefail: a failed download must fail this step, not a later one.
+        shell: bash
         run: |
           curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/push-in/pam/releases/download/${PAM_VERSION}/install.sh" | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
