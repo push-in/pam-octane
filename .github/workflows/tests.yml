@@ -45,11 +45,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        octane: ['2.19.0', '^2.24']
+        octane: ['2.27.0', '^2.27']
         laravel: ['12', '13']
         pam: ['v2.2.29']
         include:
-          - octane: '^2.24'
+          - octane: '^2.27'
             laravel: '13'
             pam: 'v2.2.15'
     env:

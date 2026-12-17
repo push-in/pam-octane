@@ -71,7 +71,7 @@ Every Octane feature works on PAM, including the ones Octane only offers on Swoo
 - `--watch` (Node and chokidar, like Octane's other servers).
 - PAM extras: the post-boot zygote (`PAM_PREFORK_BOOT=app` boots Laravel once and forks every worker from it), the edge page cache served from Rust, route-aware worker pools, and PAM's live metrics (`pam top`).
 
-Tested with laravel/octane 2.19 and 2.24 on Laravel 12 and 13: laravel/octane's own suite with the package installed (0 failures, every request and response cross-checked through the PAM client), Octane's 35 Swoole-only table and cache store tests ported to PAM tables, and an end-to-end run in a fresh application (install, start, a request, three reloads under load with no failed request, stop).
+Tested in CI with laravel/octane 2.27.0 and the latest 2.x on Laravel 12 and 13: laravel/octane's own suite with the package installed (0 failures, every request and response cross-checked through the PAM client), Octane's 35 Swoole-only table and cache store tests ported to PAM tables, and an end-to-end run in a fresh application (install, start, a request, three reloads under load with no failed request, stop).
 
 <a id="benchmark"></a>
 ## <picture><img src=".github/assets/icons/grid.svg" width="22" height="22" alt=""></picture> Benchmark
@@ -91,7 +91,7 @@ PAM has the highest median throughput on every endpoint (7 to 14 % above Franken
 ## <picture><img src=".github/assets/icons/layers.svg" width="22" height="22" alt=""></picture> Upgrading from 1.3
 
 - No breaking changes: `pam octane:start|status|reload|stop`, `pam artisan pam:octane`, `PamOctane::table()` and the configuration keep working.
-- New: `php artisan octane:start --server=pam` and the rest of Octane's commands. `laravel/octane#1188` will not be merged into Octane: this package is the supported way to run Octane on PAM, and you do not need the `push-in/octane` fork. Remove it from `composer.json` (a `repositories` entry pointing at push-in/octane, or `laravel/octane: dev-2.x-pam`) and require stock `laravel/octane ^2.19`.
+- New: `php artisan octane:start --server=pam` and the rest of Octane's commands. `laravel/octane#1188` will not be merged into Octane: this package is the supported way to run Octane on PAM, and you do not need the `push-in/octane` fork. Remove it from `composer.json` (a `repositories` entry pointing at push-in/octane, or `laravel/octane: dev-2.x-pam`) and require stock `laravel/octane ^2.27`.
 - `Octane::table()` now works on PAM with stock Octane, so code written for Swoole runs unchanged; `PamOctane::table()` remains available.
 - To switch an application from the PAM-managed commands, stop it with `pam octane:stop`, set `OCTANE_SERVER=pam` and start it with `php artisan octane:start` (under systemd, Supervisor or a container entrypoint). Both run the same server code.
 - `octane.serve_static_files` and `octane.static_file_headers` are now honoured besides the `pam-octane.*` keys.
@@ -165,10 +165,10 @@ Supervised clusters, route-aware worker pools, systemd, troubleshooting and the 
 
 | PHP | Laravel | Octane |
 | --- | --- | --- |
-| 8.5 (default) | 12.x | 2.19+ |
-| 8.5 (default) | 13.x | 2.19+ |
-| 8.4 (supported) | 12.x | 2.19+ |
-| 8.4 (supported) | 13.x | 2.19+ |
+| 8.5 (default) | 12.x | 2.27+ |
+| 8.5 (default) | 13.x | 2.27+ |
+| 8.4 (supported) | 12.x | 2.27+ |
+| 8.4 (supported) | 13.x | 2.27+ |
 
 PAM embeds its own PHP 8.5, so the server always runs on 8.5; the host PHP only runs `php artisan`. Octane's commands need the `pcntl` extension there, as for every Octane server.
 
