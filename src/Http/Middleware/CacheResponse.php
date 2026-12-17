@@ -34,6 +34,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * `{parameter}` in a tag is replaced by the route parameter (a model's key).
  * PAM never stores a response that sets cookies, so cached routes must not
  * run the session/cookie middleware: remove `CacheResponse::STATEFUL`.
+ * That also removes CSRF protection, so keep state-changing routes out of a
+ * group that removes `STATEFUL`.
  */
 final class CacheResponse
 {
@@ -41,6 +43,9 @@ final class CacheResponse
     public const STATEFUL = [
         StartSession::class,
         ShareErrorsFromSession::class,
+        // Laravel 13 puts this base class in the web group, and the two CSRF
+        // classes below extend it; on Laravel 12 the name matches nothing.
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
         VerifyCsrfToken::class,
         \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
         AddQueuedCookiesToResponse::class,
