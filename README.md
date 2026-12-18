@@ -187,7 +187,7 @@ PAM embeds its own PHP 8.5, so the server always runs on 8.5; the host PHP only 
 
 Usage questions belong in PAM GitHub Discussions. Reproducible defects use the main PAM issue tracker, and vulnerabilities must use private GitHub Security Advisories as described in [SECURITY.md](SECURITY.md).
 
-PAM Octane is developed in `packages/octane` alongside the runtime so transport and lifecycle changes can be tested atomically. It remains an independent, optional Composer package: applications that do not use Laravel or Octane do not install it.
+PAM Octane is developed and released in this repository. The [PAM repository](https://github.com/push-in/pam) checks out the release it pins (`scripts/pam-octane-checkout.sh`) and tests it against the runtime of every commit, so a runtime change that breaks the published driver fails there before a PAM release ships it. It remains an independent, optional Composer package: applications that do not use Laravel or Octane do not install it. The release steps are in [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 <a id="docs"></a>
 ## <picture><img src=".github/assets/icons/book.svg" width="22" height="22" alt=""></picture> Docs
