@@ -25,6 +25,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *         ->withoutMiddleware(CacheResponse::STATEFUL);
  *
  * Only GET/HEAD responses with a cacheable status and no cookies are marked.
+ * A marked response varies on `Accept`, `X-Requested-With` and `X-PJAX`, the
+ * headers Laravel picks JSON or HTML by (`expectsJson()`, `wantsJson()`), so
+ * the cache keeps one variant per value instead of serving the first one to
+ * everybody.
+ * A response that changes with another request header must list it in `Vary`
+ * itself (`Accept-Language`, for one); the middleware keeps what is there.
  * `{parameter}` in a tag is replaced by the route parameter (a model's key).
  * PAM never stores a response that sets cookies, so cached routes must not
  * run the session/cookie middleware: remove `CacheResponse::STATEFUL`.
@@ -42,6 +48,9 @@ final class CacheResponse
     ];
 
     private const CACHEABLE_STATUSES = [200, 203, 204, 300, 301, 308, 404, 410];
+
+    /** Request headers Laravel negotiates the response format by. */
+    private const NEGOTIATED = ['Accept', 'X-Requested-With', 'X-PJAX'];
 
     /** @param list<string> $tags */
     public static function for(int $ttl, int $staleWhileRevalidate = 0, array $tags = []): string
@@ -83,6 +92,7 @@ final class CacheResponse
             $directives .= ", stale-while-revalidate={$staleWhileRevalidate}";
         }
         $response->headers->set('Cache-Control', $directives);
+        self::varyOnNegotiation($response);
 
         $resolved = $this->tags($request, $tags);
         if ($resolved !== []) {
@@ -90,6 +100,22 @@ final class CacheResponse
         }
 
         return $response;
+    }
+
+    /**
+     * Adds the negotiation headers to `Vary`, after the names the response
+     * already lists, as one header line without duplicates (RFC 9110 12.5.5).
+     */
+    private static function varyOnNegotiation(Response $response): void
+    {
+        $names = $response->getVary();
+        $listed = array_map(strtolower(...), $names);
+        foreach (self::NEGOTIATED as $name) {
+            if (!in_array(strtolower($name), $listed, true)) {
+                $names[] = $name;
+            }
+        }
+        $response->headers->set('Vary', implode(', ', $names));
     }
 
     /**

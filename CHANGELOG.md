@@ -4,7 +4,22 @@ All notable changes to PAM Octane will be documented here.
 
 ## Unreleased
 
-- Changed: requires `laravel/octane` 2.27 or newer (was 2.19). Composer
+### Security
+
+- `CacheResponse` adds `Vary: Accept, X-Requested-With, X-PJAX` to every
+  response it marks, after the names the response already lists. Laravel
+  answers JSON or HTML by those headers (`expectsJson()` in the exception
+  handler, `wantsJson()` in controllers), and PAM's edge cache key does not
+  include them: the first request with `Accept: application/json` or
+  `X-Requested-With: XMLHttpRequest` stored its JSON (a 404 from the default
+  handler is enough), and the cache served that JSON to every browser on the
+  URL until it expired. Likewise, one XHR with `X-PJAX` stored HTML for every
+  XHR that expected JSON. The cache now keeps one variant per value, within its
+  16 variants per URL.
+
+### Changed
+
+- Requires `laravel/octane` 2.27 or newer (was 2.19). Composer
   refuses Octane releases before 2.27 by default because of four Packagist
   advisories (PKSA-f8wp-d47j-vvfs, PKSA-9t7s-66fc-69pq, PKSA-qn1j-3x6d-sbv4,
   PKSA-sqnj-v6c4-1jbt), so 2.19 to 2.26 could no longer be installed or
