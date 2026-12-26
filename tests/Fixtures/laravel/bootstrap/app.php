@@ -30,18 +30,38 @@ return Application::configure(basePath: dirname(__DIR__))
                 return ['message' => 'slow'];
             });
 
+            // What a benchmark compares between runtimes, read from the worker
+            // that serves the requests (not from a CLI process with other ini).
             Route::get('/api/runtime', static function (): array {
                 $opcache = function_exists('opcache_get_status') ? opcache_get_status(false) : false;
+                $ini = [];
+                foreach ([
+                    'opcache.enable',
+                    'opcache.validate_timestamps',
+                    'opcache.revalidate_freq',
+                    'opcache.file_update_protection',
+                    'opcache.jit',
+                    'opcache.jit_buffer_size',
+                    'opcache.memory_consumption',
+                    'opcache.interned_strings_buffer',
+                    'opcache.max_accelerated_files',
+                    'memory_limit',
+                    'realpath_cache_size',
+                ] as $name) {
+                    $value = ini_get($name);
+                    $ini[$name] = $value === false ? null : $value;
+                }
 
                 return [
                     'php_version' => PHP_VERSION,
-                    'zts' => defined('PHP_ZTS') ? constant('PHP_ZTS') === 1 : null,
-                    'debug' => defined('PHP_DEBUG') ? constant('PHP_DEBUG') === 1 : null,
+                    'zts' => PHP_ZTS,
+                    'debug' => PHP_DEBUG,
                     'opcache' => is_array($opcache),
                     'jit_enabled' => ($opcache['jit']['enabled'] ?? false) === true,
                     'jit_kind' => $opcache['jit']['kind'] ?? null,
                     'jit_buffer_size' => $opcache['jit']['buffer_size'] ?? null,
                     'sapi' => PHP_SAPI,
+                    'ini' => $ini,
                 ];
             });
 

@@ -33,6 +33,12 @@ All notable changes to PAM Octane will be documented here.
   class names exactly, so a cached web route that removed `STATEFUL` as
   documented still ran it without a session and answered every request with
   500 "Session store not set on request.".
+- The test fixture's `/api/runtime` route (the identity that PAM's Octane
+  benchmark records for each runtime) reports `zts` and `debug` correctly:
+  `PHP_ZTS` and `PHP_DEBUG` are booleans on PHP 8.4, so comparing them with
+  `1` gave `false` on a thread-safe FrankenPHP. It also reports the effective
+  OPcache, JIT and memory settings of the worker that serves the request, so a
+  benchmark can check that every runtime ran with the same ones.
 
 ## 1.4.1 - 2026-12-02
 
