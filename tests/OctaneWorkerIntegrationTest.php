@@ -67,6 +67,34 @@ final class OctaneWorkerIntegrationTest extends TestCase
         self::assertSame($firstPayload['boot_id'], $thirdPayload['boot_id']);
     }
 
+    public function testTheRuntimeRouteReportsTheWorkersEffectiveSettings(): void
+    {
+        $_ENV['APP_KEY'] = $_SERVER['APP_KEY'] = 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+        $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = 'testing';
+        $client = new PamClient();
+        $worker = new Worker(new ApplicationFactory(__DIR__.'/Fixtures/laravel'), $client);
+        $worker->boot();
+
+        try {
+            $response = $this->dispatch($worker, $client, '/api/runtime');
+        } finally {
+            $worker->terminate();
+        }
+
+        self::assertSame(200, $response['status']);
+        $payload = $this->json($response['body']);
+
+        self::assertSame(PHP_VERSION, $payload['php_version']);
+        self::assertSame(PHP_ZTS, $payload['zts']);
+        self::assertSame(PHP_DEBUG, $payload['debug']);
+        self::assertSame(PHP_SAPI, $payload['sapi']);
+        self::assertIsArray($payload['ini']);
+        foreach (['opcache.validate_timestamps', 'opcache.jit', 'opcache.jit_buffer_size', 'memory_limit'] as $name) {
+            self::assertArrayHasKey($name, $payload['ini']);
+            self::assertSame(ini_get($name) === false ? null : ini_get($name), $payload['ini'][$name], $name);
+        }
+    }
+
     /** @return array{status: int, headers: array<string, list<string>>, body: string, chunks: list<string>} */
     private function dispatch(Worker $worker, PamClient $client, string $path): array
     {
