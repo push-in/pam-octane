@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Laravel\Octane\OctaneResponse;
 use Pam\Http\Response as PamResponse;
 use Pam\Octane\PamResponseEmitter;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,23 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PamResponseEmitterTest extends TestCase
 {
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function sapis(): iterable
+    {
+        yield 'pam start worker' => ['pam', true];
+        yield 'pam <script> and PAM up to 2.2.44' => ['embed', true];
+        yield 'cli' => ['cli', false];
+        yield 'frankenphp' => ['frankenphp', false];
+    }
+
+    #[DataProvider('sapis')]
+    public function testTheSapiFastPathRecognisesPam(string $sapi, bool $pam): void
+    {
+        self::assertSame($pam, PamResponseEmitter::isPamSapi($sapi));
+    }
+
     public function testItPreservesStatusHeadersCookiesAndBufferedOutput(): void
     {
         $request = Request::create('/created', 'POST');
