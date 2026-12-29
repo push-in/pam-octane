@@ -181,7 +181,7 @@ final class PamResponseEmitter
     }
 
     /**
-     * The SAPI fast path is only valid while PAM is capturing the Embed SAPI
+     * The SAPI fast path is only valid while PAM is capturing the SAPI
      * output of a native HTTP dispatch. Anywhere else (CLI, tests, embedders)
      * the response must be written to the PAM response object.
      */
@@ -189,9 +189,21 @@ final class PamResponseEmitter
     {
         $operation = 'Pam\\Async\\NativeOperation';
 
-        return PHP_SAPI === 'embed'
+        return self::isPamSapi(PHP_SAPI)
             && class_exists($operation, false)
             && $operation::available();
+    }
+
+    /**
+     * The SAPI names PAM runs PHP under: `pam` in the HTTP workers of
+     * `pam start` (PAM after 2.2.44), `embed` in older releases and in
+     * `pam <script>`.
+     *
+     * @internal
+     */
+    public static function isPamSapi(string $sapi): bool
+    {
+        return $sapi === 'pam' || $sapi === 'embed';
     }
 
     /**

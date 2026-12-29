@@ -27,6 +27,12 @@ All notable changes to PAM Octane will be documented here.
 
 ### Fixed
 
+- The SAPI fast path of `PamResponseEmitter` (Laravel's response sent
+  through PAM's capture instead of copied in PHP) also runs under the `pam`
+  SAPI, the name the HTTP workers of `pam start` report after PAM 2.2.44.
+  With the `embed`-only check, every Octane response on such a worker took
+  the slower copy path.
+
 - `CacheResponse::STATEFUL` lists
   `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`, the CSRF
   middleware the `web` group of Laravel 13 runs. `withoutMiddleware()` matches
