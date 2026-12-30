@@ -81,6 +81,37 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/isolation', static fn (): array => [
                 'leaked' => request()->attributes->has('private-marker'),
             ]);
+
+            // Octane's flag as Laravel reads it: the global $_SERVER and the
+            // request's server bag.
+            Route::get('/octane/flag', static fn (): array => [
+                'server' => isset($_SERVER['LARAVEL_OCTANE']),
+                'request' => request()->server->has('LARAVEL_OCTANE'),
+            ]);
+
+            // Laravel hands a generator callback to the Octane client as is
+            // only under Octane; otherwise it wraps it in echo and flush().
+            Route::get('/octane/stream', static function () {
+                $response = response()->stream(static function (): \Generator {
+                    yield 'alpha;';
+                    yield 'beta';
+                });
+                $callback = $response->getCallback();
+                $response->headers->set(
+                    'X-Generator-Callback',
+                    $callback !== null && (new \ReflectionFunction($callback(...)))->isGenerator() ? 'yes' : 'no',
+                );
+
+                return $response;
+            });
+
+            // The debug exception page's query list: one query per request
+            // when Octane resets it on RequestReceived.
+            Route::get('/octane/queries', static function (): array {
+                DB::connection('memory')->select('select 1');
+
+                return ['queries' => count(app(\Illuminate\Foundation\Exceptions\Renderer\Listener::class)->queries())];
+            });
         },
     )
     ->withMiddleware(static function (Middleware $middleware): void {
@@ -98,6 +129,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'database' => storage_path('benchmark.sqlite'),
             'prefix' => '',
             'foreign_key_constraints' => true,
+        ]);
+        $config->set('database.connections.memory', [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
         ]);
     })
     ->create();

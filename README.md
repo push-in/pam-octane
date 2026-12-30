@@ -116,6 +116,8 @@ PAM already embeds PHP and provides a persistent native HTTP runtime. This packa
 - one safe Laravel execution slot per worker;
 - normal Laravel package discovery and configuration.
 
+Laravel tells an Octane worker apart by `$_SERVER['LARAVEL_OCTANE']`. Swoole, RoadRunner and FrankenPHP carry it in `$_SERVER` from the process environment. PAM builds `$_SERVER` from the request alone, as PHP-FPM does by default, so the Octane flag is set by `PamServer`, not taken from the process environment: once before the application boots and again on every request. `response()->stream()` therefore hands generator callbacks to the Octane client, and the debug exception page starts each request with an empty query list.
+
 | | |
 | --- | --- |
 | **Role** | Octane server adapter |

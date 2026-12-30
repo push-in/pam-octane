@@ -94,6 +94,9 @@ final class PamServer
         $this->assertPamRuntime();
 
         self::$serving = true;
+        // Providers read the flag while the application boots (the exception
+        // renderer's query listener), so it is set before Octane boots it.
+        self::markOctane();
         $worker = new Worker(new ApplicationFactory($this->basePath), $this->client);
         $worker->boot();
         self::registerForkHooks($worker->application());
@@ -157,6 +160,7 @@ final class PamServer
             // Registers the handler; PAM starts serving after this script
             // returns, so the worker must stay alive past this call.
             Server::createNative(function (PamResponse $response) use ($worker, $taskHandler): PamResponse {
+                self::markOctane();
                 if ($taskHandler !== null && Tasks::isTaskWorker()) {
                     return $taskHandler($response);
                 }
@@ -177,6 +181,19 @@ final class PamServer
         register_shutdown_function(static function () use ($worker): void {
             $worker->terminate();
         });
+    }
+
+    /**
+     * Laravel tells an Octane worker apart by `$_SERVER['LARAVEL_OCTANE']`:
+     * `stream()` then hands generator callbacks to the client, and the
+     * exception page resets its query list per request. Octane's other
+     * servers get it from the process environment, which their `$_SERVER`
+     * carries; PAM builds `$_SERVER` from the request alone (as PHP-FPM does
+     * by default), so the flag is set here, once at boot and on every request.
+     */
+    private static function markOctane(): void
+    {
+        $_SERVER['LARAVEL_OCTANE'] = '1';
     }
 
     private static function config(\Illuminate\Contracts\Foundation\Application $application, string $key, mixed $default): mixed
@@ -295,6 +312,7 @@ final class PamServer
         $ticks = !$config instanceof \Illuminate\Contracts\Config\Repository || $config->get('octane.tick', true) !== false;
 
         return static function (PamResponse $response) use ($worker, $token, $ticks): PamResponse {
+            self::markOctane();
             $given = $_SERVER['HTTP_X_PAM_TASK_TOKEN'] ?? null;
             if (!is_string($given) || !hash_equals($token, $given)) {
                 return $response->status(403)->send('');

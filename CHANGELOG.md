@@ -2,6 +2,20 @@
 
 All notable changes to PAM Octane will be documented here.
 
+## Unreleased
+
+### Fixed
+
+- `$_SERVER['LARAVEL_OCTANE']` is now set in every request served by
+  `octane:start --server=pam` (and `pam:octane`). PAM builds `$_SERVER` from the
+  request alone, so the flag that `octane:start` puts in the process
+  environment never reached Laravel: `response()->stream()` wrapped generator
+  callbacks in `echo` and `flush()` instead of handing them to the Octane
+  client, and with `APP_DEBUG` the exception page listed queries of earlier
+  requests of the same worker (up to 100). `PamServer` now sets the flag before
+  the application boots and on every request, as `$_SERVER` carries it under
+  Swoole, RoadRunner and FrankenPHP.
+
 ## 1.4.2 - 2026-12-30
 
 ### Security
