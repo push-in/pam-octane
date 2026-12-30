@@ -116,6 +116,8 @@ PAM already embeds PHP and provides a persistent native HTTP runtime. This packa
 - one safe Laravel execution slot per worker;
 - normal Laravel package discovery and configuration.
 
+PAM builds the `$_SERVER` of each request from the request alone, without the process environment (like PHP-FPM with `clear_env`). Laravel looks for the `LARAVEL_OCTANE` flag of `octane:start` in `$_SERVER`, so the worker sets it in every request itself when `pam start` runs with it: `response()->stream()` with a generator then hands the generator to the client, and the debug error page lists only the queries of the current request. Other environment variables stay out of `$_SERVER`; read them with `env()` or `getenv()`.
+
 | | |
 | --- | --- |
 | **Role** | Octane server adapter |
