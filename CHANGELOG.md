@@ -2,7 +2,7 @@
 
 All notable changes to PAM Octane will be documented here.
 
-## Unreleased
+## 1.4.3 - 2026-12-31
 
 ### Fixed
 
