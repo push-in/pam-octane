@@ -12,7 +12,9 @@ All notable changes to PAM Octane will be documented here.
   now sets it in every request, so `response()->stream()` with a generator
   hands the generator to the client instead of echoing and flushing each
   chunk, and the debug error page no longer lists the queries of earlier
-  requests of the worker.
+  requests of the worker. `pam octane:start` (and its `--watch`) runs under
+  `pam up`, whose supervisor starts applications with its own environment, so
+  `pam:octane` declares the flag itself.
 
 ## 1.4.2 - 2026-12-30
 

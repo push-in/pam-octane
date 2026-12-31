@@ -21,8 +21,18 @@ final class OctaneFlagTest extends TestCase
 
     private string $directory = '';
 
+    /** Name of the application `pam octane:start` put under `pam up`. */
+    private ?string $managed = null;
+
     protected function tearDown(): void
     {
+        if ($this->managed !== null && ($binary = $this->binary()) !== null) {
+            $root = dirname(__DIR__);
+            $this->runCommand([PHP_BINARY, "{$root}/bin/pam-octane", 'stop', '--name', $this->managed], ['PAM_BINARY' => $binary] + getenv(), "{$root}/tests/Fixtures/laravel");
+            $this->runCommand([$binary, 'delete', $this->managed], [], "{$root}/tests/Fixtures/laravel");
+            @unlink("{$this->directory}/app.env");
+        }
+        $this->managed = null;
         if (is_resource($this->process)) {
             proc_terminate($this->process, SIGTERM);
             $deadline = microtime(true) + 10;
@@ -68,6 +78,80 @@ final class OctaneFlagTest extends TestCase
         foreach ([1, 2, 3] as $request) {
             self::assertSame(['queries' => $request], $this->json($this->get($port, '/octane/queries')['body']));
         }
+    }
+
+    public function testPamOctaneStartDeclaresTheFlagItself(): void
+    {
+        // `pam octane:start` -> `pam up artisan -- pam:octane`: the supervisor
+        // starts the application with its own environment, so the flag has to
+        // come from pam:octane, not from the caller's environment.
+        $binary = $this->binary();
+        if ($binary === null) {
+            self::markTestSkipped('Needs the pam binary (PAM_BINARY or pam on PATH).');
+        }
+        $port = $this->freePort();
+        $this->directory = sys_get_temp_dir().'/pam-octane-flag-'.getmypid();
+        @mkdir($this->directory, 0700, true);
+        file_put_contents("{$this->directory}/app.env", "APP_DEBUG=true\n");
+        chmod("{$this->directory}/app.env", 0600); // pam up requires it
+        $this->managed = 'octane-flag-test-'.getmypid();
+        $root = dirname(__DIR__);
+        $environment = getenv();
+        unset($environment['LARAVEL_OCTANE']);
+        $output = $this->runCommand(
+            [PHP_BINARY, "{$root}/bin/pam-octane", 'start', '--name', $this->managed, '--workers=1', '--env-file', "{$this->directory}/app.env", "--port={$port}"],
+            ['PAM_BINARY' => $binary] + $environment,
+            "{$root}/tests/Fixtures/laravel",
+        );
+        $this->waitFor($port, static fn (): string => $output);
+
+        self::assertSame(['server' => '1'], $this->json($this->get($port, '/octane/flag')['body']));
+        self::assertSame('yes', $this->get($port, '/octane/stream')['headers']['x-generator-callback'] ?? null);
+        foreach ([1, 2, 3] as $request) {
+            self::assertSame(['queries' => 1], $this->json($this->get($port, '/octane/queries')['body']), "Request {$request} lists only its own query.");
+        }
+    }
+
+    /**
+     * @param list<string> $command
+     * @param array<string, string> $environment
+     */
+    private function runCommand(array $command, array $environment, string $directory): string
+    {
+        $process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $directory, $environment === [] ? null : $environment);
+        self::assertIsResource($process);
+        $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        return $output;
+    }
+
+    private function freePort(): int
+    {
+        $probe = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($probe);
+        $port = (int) substr((string) strrchr((string) stream_socket_get_name($probe, false), ':'), 1);
+        fclose($probe);
+
+        return $port;
+    }
+
+    /** @param \Closure(): string $log */
+    private function waitFor(int $port, \Closure $log): void
+    {
+        $deadline = microtime(true) + 60;
+        while (microtime(true) < $deadline) {
+            $socket = @stream_socket_client("tcp://127.0.0.1:{$port}", $errno, $error, 0.2);
+            if (is_resource($socket)) {
+                fclose($socket);
+
+                return;
+            }
+            usleep(100_000);
+        }
+        self::fail("Nothing listened on {$port} in 60 s: ".$log());
     }
 
     /** @param array<string, string> $flag */
@@ -139,7 +223,8 @@ final class OctaneFlagTest extends TestCase
                 $headers[strtolower(trim($name))] = trim($value);
             }
         }
-        self::assertSame(200, $status, "GET {$path}: ".(string) $body.file_get_contents("{$this->directory}/server.log"));
+        $log = "{$this->directory}/server.log";
+        self::assertSame(200, $status, "GET {$path}: ".(string) $body.(is_file($log) ? file_get_contents($log) : ''));
 
         return ['status' => $status, 'headers' => $headers, 'body' => (string) $body];
     }

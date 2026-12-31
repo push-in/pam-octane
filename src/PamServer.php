@@ -268,14 +268,16 @@ final class PamServer
     }
 
     /**
-     * The LARAVEL_OCTANE value `octane:start --server=pam` puts in the
-     * environment of `pam start`. PAM builds the `$_SERVER` of a request from
-     * the request alone, without the process environment (like PHP-FPM with
-     * `clear_env`), so the worker sets the flag itself.
+     * The LARAVEL_OCTANE value of the process that starts the worker:
+     * `octane:start --server=pam` puts it in the environment of `pam start`,
+     * and `pam:octane` (`pam octane:start`) in `$_SERVER`. PAM builds the
+     * `$_SERVER` of a request from the request alone, without the process
+     * environment (like PHP-FPM with `clear_env`), so the worker sets the
+     * flag itself.
      */
     private static function octaneFlag(): ?string
     {
-        $value = getenv('LARAVEL_OCTANE');
+        $value = $_SERVER['LARAVEL_OCTANE'] ?? getenv('LARAVEL_OCTANE');
 
         return is_string($value) && $value !== '' ? $value : null;
     }
