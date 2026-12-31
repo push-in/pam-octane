@@ -6,10 +6,10 @@ namespace Pam\Octane\Tests\OctaneServer;
 
 use Illuminate\Console\OutputStyle;
 use Illuminate\Console\View\Components\Factory;
-use Laravel\Prompts\Prompt;
 use Pam\Octane\Commands\StartPamCommand;
 use RuntimeException;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /** The fork's PamBinaryRequirementsTest, ported. */
@@ -38,8 +38,6 @@ final class PamBinaryRequirementsTest extends OctaneServerTestCase
 
         $this->originalHome = $_SERVER['HOME'] ?? null;
         $_SERVER['HOME'] = $this->binDirectory;
-
-        Prompt::interactive(false);
     }
 
     protected function tearDown(): void
@@ -134,8 +132,11 @@ final class PamBinaryRequirementsTest extends OctaneServerTestCase
         $command = new FakeInstallStartPamCommand($windows);
         $command->setLaravel($this->application());
 
+        $input = new ArrayInput([]);
+        $input->setInteractive(false);
+
         $buffer = new BufferedOutput();
-        $command->useOutput(new OutputStyle(new ArrayInput([]), $buffer));
+        $command->useOutput($input, new OutputStyle($input, $buffer));
 
         return [$command, $buffer];
     }
@@ -154,10 +155,17 @@ final class FakeInstallStartPamCommand extends StartPamCommand
         parent::__construct();
     }
 
-    public function useOutput(OutputStyle $output): void
+    /**
+     * Wires the command to the given I/O the way Command::run() does,
+     * prompts included: the prompt fallbacks are static, so without this
+     * a prompt answers through the last command another test ran.
+     */
+    public function useOutput(InputInterface $input, OutputStyle $output): void
     {
+        $this->input = $input;
         $this->output = $output;
         $this->components = new Factory($output);
+        $this->configurePrompts($input);
     }
 
     public function ensureInstalled(): string
