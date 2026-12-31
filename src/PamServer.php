@@ -94,6 +94,10 @@ final class PamServer
         $this->assertPamRuntime();
 
         self::$serving = true;
+        // Laravel reads LARAVEL_OCTANE from $_SERVER only. The boot sees the
+        // process environment there; each request PAM gives the worker does
+        // not (response()->stream() with a generator), so it is set again.
+        $octaneFlag = self::octaneFlag();
         $worker = new Worker(new ApplicationFactory($this->basePath), $this->client);
         $worker->boot();
         self::registerForkHooks($worker->application());
@@ -156,10 +160,11 @@ final class PamServer
         try {
             // Registers the handler; PAM starts serving after this script
             // returns, so the worker must stay alive past this call.
-            Server::createNative(function (PamResponse $response) use ($worker, $taskHandler): PamResponse {
+            Server::createNative(function (PamResponse $response) use ($worker, $taskHandler, $octaneFlag): PamResponse {
                 if ($taskHandler !== null && Tasks::isTaskWorker()) {
                     return $taskHandler($response);
                 }
+                self::markOctane($octaneFlag);
                 $this->requestStartedAt = microtime(true);
                 $worker->handle(...$this->client->marshalNativeRequest($response));
 
@@ -260,6 +265,28 @@ final class PamServer
         register_shutdown_function(static function () use ($worker): void {
             $worker->terminate();
         });
+    }
+
+    /**
+     * The LARAVEL_OCTANE value of the process that starts the worker:
+     * `octane:start --server=pam` puts it in the environment of `pam start`,
+     * and `pam:octane` (`pam octane:start`) in `$_SERVER`. PAM builds the
+     * `$_SERVER` of a request from the request alone, without the process
+     * environment (like PHP-FPM with `clear_env`), so the worker sets the
+     * flag itself.
+     */
+    private static function octaneFlag(): ?string
+    {
+        $value = $_SERVER['LARAVEL_OCTANE'] ?? getenv('LARAVEL_OCTANE');
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private static function markOctane(?string $flag): void
+    {
+        if ($flag !== null) {
+            $_SERVER['LARAVEL_OCTANE'] = $flag;
+        }
     }
 
     /**

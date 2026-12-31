@@ -51,6 +51,14 @@ final class StartPamOctaneCommand extends Command
             'Rust + Tokio transport active',
         ]);
 
+        // `pam octane:start` runs this command under `pam up` (or `pam dev`
+        // with --watch), whose supervisor starts applications with its own
+        // environment, not the caller's: declare the Octane flag here, as
+        // `octane:start --server=pam` does in the environment of `pam start`.
+        // PamServer reads it before the worker application boots and sets it
+        // in every request.
+        $_SERVER['LARAVEL_OCTANE'] = $_ENV['LARAVEL_OCTANE'] = '1';
+
         // This console application booted too (its providers may have opened
         // connections) and stays in memory beside Octane's worker application.
         PamServer::registerForkHooks($this->laravel);

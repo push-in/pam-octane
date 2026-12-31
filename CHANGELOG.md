@@ -2,6 +2,20 @@
 
 All notable changes to PAM Octane will be documented here.
 
+## Unreleased
+
+### Fixed
+
+- Under `octane:start --server=pam`, Laravel did not see that it ran on
+  Octane: PAM builds the `$_SERVER` of each request without the process
+  environment, and Laravel reads `LARAVEL_OCTANE` from `$_SERVER`. The worker
+  now sets it in every request, so `response()->stream()` with a generator
+  hands the generator to the client instead of echoing and flushing each
+  chunk, and the debug error page no longer lists the queries of earlier
+  requests of the worker. `pam octane:start` (and its `--watch`) runs under
+  `pam up`, whose supervisor starts applications with its own environment, so
+  `pam:octane` declares the flag itself.
+
 ## 1.4.2 - 2026-12-30
 
 ### Security

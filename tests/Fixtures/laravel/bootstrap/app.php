@@ -81,6 +81,31 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::get('/isolation', static fn (): array => [
                 'leaked' => request()->attributes->has('private-marker'),
             ]);
+
+            // The Octane flag as Laravel sees it (OctaneFlagTest).
+            Route::get('/octane/flag', static fn (): array => [
+                'server' => $_SERVER['LARAVEL_OCTANE'] ?? null,
+            ]);
+
+            Route::get('/octane/stream', static function () {
+                $response = response()->stream(static function (): \Generator {
+                    yield 'alpha';
+                    yield 'beta';
+                });
+                $callback = $response->getCallback();
+                $generator = $callback instanceof \Closure && (new \ReflectionFunction($callback))->isGenerator();
+
+                $response->headers->set('X-Generator-Callback', $generator ? 'yes' : 'no');
+
+                return $response;
+            });
+
+            // Queries the debug error page would list for this request.
+            Route::get('/octane/queries', static function (): array {
+                DB::connection('memory')->select('select 1');
+
+                return ['queries' => count(app(\Illuminate\Foundation\Exceptions\Renderer\Listener::class)->queries())];
+            });
         },
     )
     ->withMiddleware(static function (Middleware $middleware): void {
@@ -99,5 +124,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'prefix' => '',
             'foreign_key_constraints' => true,
         ]);
+        $config->set('database.connections.memory', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
     })
     ->create();
