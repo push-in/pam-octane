@@ -24,15 +24,28 @@ final class OctaneFlagTest extends TestCase
     /** Name of the application `pam octane:start` put under `pam up`. */
     private ?string $managed = null;
 
+    /**
+     * State of the `pam up` supervisor the test starts (PAM_MANAGER_STATE_DIR):
+     * its own, so that the daemon it starts on demand is stopped with it and
+     * the supervisor of whoever runs the suite is left alone.
+     */
+    private string $managerState = '';
+
     protected function tearDown(): void
     {
         if ($this->managed !== null && ($binary = $this->binary()) !== null) {
             $root = dirname(__DIR__);
-            $this->runCommand([PHP_BINARY, "{$root}/bin/pam-octane", 'stop', '--name', $this->managed], ['PAM_BINARY' => $binary] + getenv(), "{$root}/tests/Fixtures/laravel");
-            $this->runCommand([$binary, 'delete', $this->managed], [], "{$root}/tests/Fixtures/laravel");
+            $environment = ['PAM_BINARY' => $binary, 'PAM_MANAGER_STATE_DIR' => $this->managerState] + getenv();
+            $this->runCommand([PHP_BINARY, "{$root}/bin/pam-octane", 'stop', '--name', $this->managed], $environment, "{$root}/tests/Fixtures/laravel");
+            $this->runCommand([$binary, 'delete', $this->managed], $environment, "{$root}/tests/Fixtures/laravel");
+            $this->runCommand([$binary, 'daemon', 'stop'], $environment, "{$root}/tests/Fixtures/laravel");
             @unlink("{$this->directory}/app.env");
         }
         $this->managed = null;
+        if ($this->managerState !== '') {
+            $this->removeTree($this->managerState);
+            $this->managerState = '';
+        }
         if (is_resource($this->process)) {
             proc_terminate($this->process, SIGTERM);
             $deadline = microtime(true) + 10;
@@ -95,8 +108,9 @@ final class OctaneFlagTest extends TestCase
         file_put_contents("{$this->directory}/app.env", "APP_DEBUG=true\n");
         chmod("{$this->directory}/app.env", 0600); // pam up requires it
         $this->managed = 'octane-flag-test-'.getmypid();
+        $this->managerState = "{$this->directory}/manager";
         $root = dirname(__DIR__);
-        $environment = getenv();
+        $environment = ['PAM_MANAGER_STATE_DIR' => $this->managerState] + getenv();
         unset($environment['LARAVEL_OCTANE']);
         $output = $this->runCommand(
             [PHP_BINARY, "{$root}/bin/pam-octane", 'start', '--name', $this->managed, '--workers=1', '--env-file', "{$this->directory}/app.env", "--port={$port}"],
@@ -126,6 +140,21 @@ final class OctaneFlagTest extends TestCase
         proc_close($process);
 
         return $output;
+    }
+
+    private function removeTree(string $path): void
+    {
+        if (is_link($path) || is_file($path)) {
+            @unlink($path);
+
+            return;
+        }
+        foreach (scandir($path) ?: [] as $entry) {
+            if ($entry !== '.' && $entry !== '..') {
+                $this->removeTree("{$path}/{$entry}");
+            }
+        }
+        @rmdir($path);
     }
 
     private function freePort(): int
