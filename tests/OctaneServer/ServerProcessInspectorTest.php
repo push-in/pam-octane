@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pam\Octane\Tests\OctaneServer;
 
-use Laravel\Octane\PosixExtension;
 use Pam\Octane\Server\ServerProcessInspector;
 use Pam\Octane\Server\ServerStateFile;
 use PHPUnit\Framework\TestCase;
@@ -73,22 +72,5 @@ final class ServerProcessInspectorTest extends TestCase
         $posix = new RecordingPosix($running);
 
         return [new ServerProcessInspector($stateFile, $posix), $posix];
-    }
-}
-
-final class RecordingPosix extends PosixExtension
-{
-    /** @var list<array{int, int}> */
-    public array $signals = [];
-
-    public function __construct(private readonly bool $running)
-    {
-    }
-
-    public function kill(int $processId, int $signal): bool
-    {
-        $this->signals[] = [$processId, $signal];
-
-        return $this->running;
     }
 }

@@ -35,6 +35,10 @@ final class OctaneWorkerIntegrationTest extends TestCase
         \Illuminate\Container\Container::setInstance(null);
         \Illuminate\Support\Facades\Facade::clearResolvedInstances();
         \Illuminate\Support\Facades\Facade::setFacadeApplication(null);
+        // The fixture application discovers laravel/tinker, whose provider
+        // registers its command through Artisan's static bootstrappers: a
+        // later test's console would resolve "command.tinker" and fail.
+        \Illuminate\Console\Application::forgetBootstrappers();
     }
 
     public function testTheRealOctaneWorkerStaysWarmAndIsolatesRequests(): void
