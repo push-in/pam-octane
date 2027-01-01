@@ -235,7 +235,7 @@ final class PageCacheTest extends TestCase
      * The documented web route: the framework's own `web` group with the
      * stateful middleware removed. Laravel 13 lists PreventRequestForgery
      * there, which needs a session; left in, every cached page answered 500
-     * "Session store not set on request." (pam-team#859).
+     * "Session store not set on request.".
      */
     public function testAWebRouteWithoutTheStatefulMiddlewareIsMarked(): void
     {
